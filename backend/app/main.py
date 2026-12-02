@@ -3,15 +3,18 @@ from fastapi import FastAPI, Request, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from app.api import chat, documents, health
+from app.api import chat, documents, fit, health
 from app.core.config import get_settings
 from app.core.logging import configure_logging, request_context_middleware
 from app.domain.errors import (
+    AssessmentFailed,
+    DocumentNotFound,
     DocumentTooLarge,
     DomainError,
     EmptyDocument,
     ExtractionFailed,
     UnsupportedDocument,
+    WrongDocumentKind,
 )
 
 ERROR_STATUS: dict[type[Exception], int] = {
@@ -19,6 +22,9 @@ ERROR_STATUS: dict[type[Exception], int] = {
     EmptyDocument: status.HTTP_422_UNPROCESSABLE_CONTENT,
     DocumentTooLarge: status.HTTP_413_CONTENT_TOO_LARGE,
     ExtractionFailed: status.HTTP_502_BAD_GATEWAY,
+    AssessmentFailed: status.HTTP_502_BAD_GATEWAY,
+    DocumentNotFound: status.HTTP_404_NOT_FOUND,
+    WrongDocumentKind: status.HTTP_422_UNPROCESSABLE_CONTENT,
 }
 
 
@@ -47,6 +53,7 @@ def create_app() -> FastAPI:
     app.include_router(health.router)
     app.include_router(documents.router)
     app.include_router(chat.router)
+    app.include_router(fit.router)
     return app
 
 

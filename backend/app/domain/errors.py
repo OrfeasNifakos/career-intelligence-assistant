@@ -20,3 +20,15 @@ class ExtractionFailed(DomainError):
 
 class ChatFailed(DomainError):
     """The LLM could not complete a chat turn."""
+
+
+class AssessmentFailed(DomainError):
+    """The LLM could not produce a fit assessment."""
+
+
+class DocumentNotFound(DomainError):
+    """A referenced document does not exist."""
+
+
+class WrongDocumentKind(DomainError):
+    """A resume was given where a job posting was expected, or the reverse."""

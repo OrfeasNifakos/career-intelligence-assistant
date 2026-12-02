@@ -9,7 +9,9 @@ from app.domain.models import (
     Document,
     DocumentSummary,
     EmbeddedChunk,
+    FitJudgement,
     JobProfile,
+    Requirement,
     ResumeProfile,
     RetrievedChunk,
 )
@@ -82,4 +84,26 @@ class ChatModel(Protocol):
         self, system: str, messages: list[dict[str, Any]], tools: list[dict[str, Any]]
     ) -> Iterator[str | TurnResult]:
         """Yield text deltas as they arrive, then exactly one TurnResult. Raises ChatFailed."""
+        ...
+
+
+@dataclass(frozen=True)
+class CandidatePassage:
+    ref: str
+    section: str
+    text: str
+
+
+@dataclass(frozen=True)
+class RequirementCandidates:
+    """One job requirement with the resume passages retrieved as possible evidence."""
+
+    index: int
+    requirement: Requirement
+    passages: list[CandidatePassage]
+
+
+class FitJudge(Protocol):
+    def judge(self, job_title: str, requirements: list[RequirementCandidates]) -> FitJudgement:
+        """Assess each requirement against its candidate passages. Raises AssessmentFailed."""
         ...

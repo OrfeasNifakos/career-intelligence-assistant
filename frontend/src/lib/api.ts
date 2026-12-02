@@ -102,3 +102,36 @@ export async function* streamChat(
     }
   }
 }
+
+export type FitStatus = "met" | "partial" | "missing";
+
+export type RequirementFit = {
+  requirement: {
+    text: string;
+    category: "skill" | "experience" | "education" | "other";
+    priority: "must_have" | "nice_to_have";
+  };
+  status: FitStatus;
+  rationale: string;
+  evidence: { section: string; text: string }[];
+};
+
+export type FitReport = {
+  job_id: string;
+  job_title: string;
+  resume_id: string;
+  resume_title: string;
+  score: number;
+  summary: string;
+  items: RequirementFit[];
+};
+
+/** Requirement-by-requirement fit of the latest resume against one job. Slow on first call. */
+export async function getFitReport(jobId: string, signal?: AbortSignal): Promise<FitReport> {
+  const response = await fetch(`${API_URL}/fit?job_id=${encodeURIComponent(jobId)}`, {
+    signal,
+    cache: "no-store",
+  });
+  if (!response.ok) throw await failure(response);
+  return (await response.json()) as FitReport;
+}

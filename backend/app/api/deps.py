@@ -11,8 +11,10 @@ from app.infrastructure.database import PostgresDocumentRepository
 from app.infrastructure.embeddings import FastEmbedEmbedder
 from app.infrastructure.llm_chat import ClaudeChatModel
 from app.infrastructure.llm_extractor import ClaudeProfileExtractor
+from app.infrastructure.llm_judge import ClaudeFitJudge
 from app.infrastructure.parsers import FileParser
 from app.services.chat import ChatService
+from app.services.fit import FitService
 from app.services.ingestion import IngestionService
 from app.services.retrieval import RetrievalService
 
@@ -52,6 +54,17 @@ def get_chat_service() -> ChatService:
     repository = get_repository()
     return ChatService(
         model=ClaudeChatModel(get_llm_client(), settings.llm_model, settings.chat_effort),
+        repository=repository,
+        retrieval=RetrievalService(get_embedder(), repository),
+    )
+
+
+@lru_cache
+def get_fit_service() -> FitService:
+    settings = get_settings()
+    repository = get_repository()
+    return FitService(
+        judge=ClaudeFitJudge(get_llm_client(), settings.llm_model, settings.chat_effort),
         repository=repository,
         retrieval=RetrievalService(get_embedder(), repository),
     )

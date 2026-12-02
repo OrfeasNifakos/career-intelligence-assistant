@@ -3,8 +3,8 @@
 Analyse a resume against several job postings and ask questions about fit, skill gaps,
 experience alignment and interview preparation.
 
-> Status: upload, hybrid retrieval and cited chat work end to end. The fit matrix view,
-> the eval harness and tracing are not implemented yet.
+> Status: upload, the fit matrix with job comparison, hybrid retrieval and cited chat work
+> end to end. The eval harness and tracing are not implemented yet.
 
 ## Quick setup
 

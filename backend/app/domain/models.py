@@ -99,3 +99,48 @@ class RetrievedChunk(BaseModel):
     section: str
     text: str
     score: float
+
+
+# --- Fit analysis -------------------------------------------------------------------
+
+FitStatus = Literal["met", "partial", "missing"]
+
+
+class RequirementJudgement(BaseModel):
+    """The LLM's verdict on one requirement. `evidence_refs` cite candidate passages."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    requirement_index: int
+    status: FitStatus
+    rationale: str = Field(description="One sentence explaining the verdict")
+    evidence_refs: list[str] = Field(description="Refs of the passages that support the verdict")
+
+
+class FitJudgement(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    summary: str = Field(description="Two or three sentences on overall fit and the main gaps")
+    items: list[RequirementJudgement]
+
+
+class Evidence(BaseModel):
+    section: str
+    text: str
+
+
+class RequirementFit(BaseModel):
+    requirement: Requirement
+    status: FitStatus
+    rationale: str
+    evidence: list[Evidence]
+
+
+class FitReport(BaseModel):
+    job_id: UUID
+    job_title: str
+    resume_id: UUID
+    resume_title: str
+    score: int = Field(description="0 to 100, computed from the verdicts, not by the LLM")
+    summary: str
+    items: list[RequirementFit]

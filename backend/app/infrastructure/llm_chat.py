@@ -7,7 +7,7 @@ import anthropic
 
 from app.domain.errors import ChatFailed
 from app.domain.ports import ToolCall, TurnResult
-from app.infrastructure.llm_extractor import FALLBACK_BETA
+from app.infrastructure.llm_structured import FALLBACK_BETA
 
 MAX_OUTPUT_TOKENS = 64000  # Streaming, so a generous ceiling carries no timeout risk.
 

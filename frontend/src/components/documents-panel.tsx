@@ -132,7 +132,7 @@ function DocumentList({
               {numbered && <span className="text-emerald-600">#{index + 1} </span>}
               {document.title}
             </p>
-            <p className="text-xs text-zinc-500">{document.chunk_count} passages indexed</p>
+            <p className="text-xs text-zinc-500">{document.chunk_count} {document.chunk_count === 1 ? "passage" : "passages"} indexed</p>
           </div>
           <button
             type="button"

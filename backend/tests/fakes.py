@@ -9,12 +9,13 @@ from app.domain.models import (
     DocumentSummary,
     EmbeddedChunk,
     Experience,
+    FitJudgement,
     JobProfile,
     Requirement,
     ResumeProfile,
     RetrievedChunk,
 )
-from app.domain.ports import TurnResult
+from app.domain.ports import RequirementCandidates, TurnResult
 
 RESUME_PROFILE = ResumeProfile(
     headline="Backend engineer",
@@ -141,3 +142,15 @@ class ScriptedChatModel:
     ) -> Iterator[str | TurnResult]:
         self.calls.append({"system": system, "messages": [*messages], "tools": tools})
         yield from self._turns.pop(0)
+
+
+class ScriptedFitJudge:
+    """Returns a prepared judgement and records what it was asked to judge."""
+
+    def __init__(self, judgement: FitJudgement) -> None:
+        self.judgement = judgement
+        self.calls: list[list[RequirementCandidates]] = []
+
+    def judge(self, job_title: str, requirements: list[RequirementCandidates]) -> FitJudgement:
+        self.calls.append(requirements)
+        return self.judgement
