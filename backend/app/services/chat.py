@@ -14,9 +14,10 @@ from uuid import UUID
 import structlog
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
-from app.domain.errors import ChatFailed
-from app.domain.models import DocumentKind, DocumentSummary
+from app.domain.errors import ChatFailed, DomainError
+from app.domain.models import DocumentKind, DocumentSummary, FitReport
 from app.domain.ports import ChatModel, DocumentRepository, ToolCall, TurnResult
+from app.services.fit import FitService
 from app.services.retrieval import RetrievalService
 
 log = structlog.get_logger("chat")
@@ -31,11 +32,18 @@ preparation.
 How to work:
 - The documents available are listed in <documents>. Use the tools to read them; never answer \
 about a document from memory or assumption.
-- get_document_profile returns the structured profile of a document (a resume's skills and \
-experience, or a job's requirements). Start there for questions about fit or gaps.
-- search_documents returns passages with references like S1. Use it to find the evidence for a \
-claim, and cite the reference in square brackets right after the claim, for example [S2].
-- Compare requirement by requirement. Say plainly when the resume shows no evidence for one.
+- get_fit_report returns the requirement-by-requirement fit of the resume against one job: a \
+status, a reason and the supporting resume passages for every requirement. It is the same \
+analysis the user sees in the fit matrix. Start there for any question about fit, gaps, missing \
+skills or alignment, and keep your answer consistent with it.
+- get_document_profile returns a structured summary of a document (a resume's skills and \
+experience, or a job's requirements). A profile is a summary and can leave out parts of the \
+document, so it is never proof that something is absent.
+- search_documents returns passages from the documents. Use it for details the other tools do \
+not cover, and before stating that the resume lacks something the fit report did not assess.
+- Passages come with references like S1. Cite the reference in square brackets right after the \
+claim it supports, for example [S2].
+- Say plainly when the resume shows no evidence for a requirement.
 
 Rules:
 - Ground every statement about the person or a job in the documents. If the documents do not \
@@ -67,6 +75,25 @@ TOOLS: list[dict[str, Any]] = [
                 },
             },
             "required": ["query"],
+        },
+    },
+    {
+        "name": "get_fit_report",
+        "description": (
+            "Get the requirement-by-requirement fit of the resume against one job posting: for "
+            "each requirement a status (met, partial or missing), a one-sentence reason, and the "
+            "references of the resume passages that support it. The passages are listed once "
+            "with their reference ids so you can cite them. Use this first for questions about "
+            "fit, gaps, missing skills or alignment with a job. The first call for a job can "
+            "take half a minute."
+        ),
+        "eager_input_streaming": True,
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "job_id": {"type": "string", "description": "The id of a job from <documents>"},
+            },
+            "required": ["job_id"],
         },
     },
     {
@@ -106,6 +133,12 @@ class ProfileInput(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     document_id: UUID
+
+
+class FitInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    job_id: UUID
 
 
 class Source(BaseModel):
@@ -168,11 +201,16 @@ def _catalogue(documents: list[DocumentSummary]) -> str:
 
 class ChatService:
     def __init__(
-        self, model: ChatModel, repository: DocumentRepository, retrieval: RetrievalService
+        self,
+        model: ChatModel,
+        repository: DocumentRepository,
+        retrieval: RetrievalService,
+        fit: FitService,
     ) -> None:
         self._model = model
         self._repository = repository
         self._retrieval = retrieval
+        self._fit = fit
 
     def stream(self, history: list[ChatMessage], message: str) -> Iterator[ChatEvent]:
         started = time.perf_counter()
@@ -267,6 +305,17 @@ class ChatService:
                     return activity, "Unknown document_id. Use an id from <documents>.", True
                 return activity, self._search(search, sources), False
 
+            if call.name == "get_fit_report":
+                fit_input = FitInput.model_validate(call.input)
+                try:
+                    report = self._fit.report(fit_input.job_id)
+                except DomainError as error:
+                    # Unknown job, no resume yet, or the judge call failed: let the model
+                    # explain or recover instead of ending the turn.
+                    return ToolActivity(name=call.name, detail="unavailable"), str(error), True
+                activity = ToolActivity(name=call.name, detail=report.job_title)
+                return activity, self._fit_result(report, sources), False
+
             if call.name == "get_document_profile":
                 profile_input = ProfileInput.model_validate(call.input)
                 document = self._repository.get(profile_input.document_id)
@@ -287,28 +336,86 @@ class ChatService:
 
         return ToolActivity(name=call.name, detail="unknown tool"), "Unknown tool.", True
 
+    @staticmethod
+    def _cite(
+        sources: list[Source],
+        document_id: UUID,
+        document_title: str,
+        kind: DocumentKind,
+        section: str,
+        text: str,
+    ) -> Source:
+        """Return the source for a passage, registering it on first sight.
+
+        A passage keeps one reference for the whole answer, however many tools return it.
+        """
+        for source in sources:
+            if (source.document_id, source.section, source.text) == (document_id, section, text):
+                return source
+        source = Source(
+            ref=f"S{len(sources) + 1}",
+            document_id=document_id,
+            document_title=document_title,
+            kind=kind,
+            section=section,
+            text=text,
+        )
+        sources.append(source)
+        return source
+
+    def _fit_result(self, report: FitReport, sources: list[Source]) -> str:
+        """Render a fit report for the model, with each evidence passage listed once."""
+        passages: dict[str, dict[str, str]] = {}
+        requirements = []
+        for item in report.items:
+            refs = []
+            for evidence in item.evidence:
+                source = self._cite(
+                    sources,
+                    report.resume_id,
+                    report.resume_title,
+                    DocumentKind.RESUME,
+                    evidence.section,
+                    evidence.text,
+                )
+                passages[source.ref] = {"section": source.section, "text": source.text}
+                refs.append(source.ref)
+            requirements.append(
+                {
+                    "requirement": item.requirement.text,
+                    "priority": item.requirement.priority,
+                    "status": item.status,
+                    "reason": item.rationale,
+                    "evidence_refs": refs,
+                }
+            )
+        return json.dumps(
+            {
+                "job": report.job_title,
+                "resume": report.resume_title,
+                "score": report.score,
+                "summary": report.summary,
+                "requirements": requirements,
+                "resume_passages": passages,
+            },
+            ensure_ascii=False,
+        )
+
     def _search(self, search: SearchInput, sources: list[Source]) -> str:
         chunks = self._retrieval.search(search.query, document_id=search.document_id)
         if not chunks:
             return "No matching passages."
 
         passages: list[dict[str, str]] = []
-        by_chunk = {(source.document_id, source.section, source.text): source for source in sources}
         for chunk in chunks:
-            key = (chunk.document_id, chunk.section, chunk.text)
-            source = by_chunk.get(key)
-            if source is None:
-                # A passage keeps one reference for the whole answer, even if found twice.
-                source = Source(
-                    ref=f"S{len(sources) + 1}",
-                    document_id=chunk.document_id,
-                    document_title=chunk.document_title,
-                    kind=chunk.kind,
-                    section=chunk.section,
-                    text=chunk.text,
-                )
-                sources.append(source)
-                by_chunk[key] = source
+            source = self._cite(
+                sources,
+                chunk.document_id,
+                chunk.document_title,
+                chunk.kind,
+                chunk.section,
+                chunk.text,
+            )
             passages.append(
                 {
                     "ref": source.ref,

@@ -56,6 +56,7 @@ def get_chat_service() -> ChatService:
         model=ClaudeChatModel(get_llm_client(), settings.llm_model, settings.chat_effort),
         repository=repository,
         retrieval=RetrievalService(get_embedder(), repository),
+        fit=get_fit_service(),
     )
 
 

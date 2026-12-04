@@ -4,7 +4,13 @@ from typing import Any
 from uuid import uuid4
 
 from app.domain.errors import ChatFailed
-from app.domain.models import Document, DocumentKind, EmbeddedChunk
+from app.domain.models import (
+    Document,
+    DocumentKind,
+    EmbeddedChunk,
+    FitJudgement,
+    RequirementJudgement,
+)
 from app.domain.ports import ToolCall, TurnResult
 from app.services.chat import (
     MAX_HISTORY_MESSAGES,
@@ -18,6 +24,7 @@ from app.services.chat import (
     TextDelta,
     ToolActivity,
 )
+from app.services.fit import FitService
 from app.services.retrieval import RetrievalService
 from tests.fakes import (
     JOB_PROFILE,
@@ -25,6 +32,7 @@ from tests.fakes import (
     FakeEmbedder,
     InMemoryRepository,
     ScriptedChatModel,
+    ScriptedFitJudge,
 )
 
 
@@ -62,9 +70,23 @@ class Harness:
             [EmbeddedChunk(index=0, section="Requirements", text="Strong Python", embedding=[0.0])],
         )
         self.model = ScriptedChatModel(turns)
-        self.service = ChatService(
-            self.model, self.repository, RetrievalService(FakeEmbedder(), self.repository)
+        retrieval = RetrievalService(FakeEmbedder(), self.repository)
+        # The judge calls requirement 0 met on the first passage and skips requirement 1.
+        self.fit_judge = ScriptedFitJudge(
+            FitJudgement(
+                summary="Solid on Python.",
+                items=[
+                    RequirementJudgement(
+                        requirement_index=0,
+                        status="met",
+                        rationale="Python is listed.",
+                        evidence_refs=["E1"],
+                    )
+                ],
+            )
         )
+        self.fit = FitService(self.fit_judge, self.repository, retrieval)
+        self.service = ChatService(self.model, self.repository, retrieval, self.fit)
 
     def ask(
         self, message: str = "Do I fit?", history: list[ChatMessage] | None = None
@@ -214,7 +236,10 @@ def test_provider_failures_become_an_error_event() -> None:
 
     harness = Harness([])
     harness.service = ChatService(
-        FailingModel([]), harness.repository, RetrievalService(FakeEmbedder(), harness.repository)
+        FailingModel([]),
+        harness.repository,
+        RetrievalService(FakeEmbedder(), harness.repository),
+        harness.fit,
     )
 
     events = harness.ask()
@@ -223,3 +248,71 @@ def test_provider_failures_become_an_error_event() -> None:
         TextDelta(text="partial"),
         ChatError(message="Could not reach the LLM provider."),
     ]
+
+
+def test_fit_report_tool_returns_verdicts_and_citable_evidence() -> None:
+    harness = Harness([[], [_turn("end_turn")]])
+    harness.model._turns[0] = [
+        _turn(
+            "tool_use",
+            ToolCall(id="t1", name="get_fit_report", input={"job_id": str(harness.job.id)}),
+        )
+    ]
+
+    events = harness.ask("What am I missing?")
+
+    assert events[0] == ToolActivity(name="get_fit_report", detail="FDE")
+    assert isinstance(events[1], SourcesFound)
+    (source,) = events[1].sources
+    assert (source.ref, source.kind, source.text) == (
+        "S1",
+        DocumentKind.RESUME,
+        "Python and Postgres",
+    )
+
+    (result,) = harness.tool_results(1)
+    assert result["is_error"] is False
+    report = json.loads(result["content"])
+    assert [
+        (item["requirement"], item["status"], item["evidence_refs"])
+        for item in report["requirements"]
+    ] == [
+        ("Strong Python", "met", ["S1"]),
+        ("Healthcare exposure", "missing", []),
+    ]
+    assert report["resume_passages"] == {"S1": {"section": "Skills", "text": "Python and Postgres"}}
+    assert report["summary"] == "Solid on Python."
+
+
+def test_fit_report_and_search_share_one_reference_per_passage() -> None:
+    harness = Harness([[], [_turn("end_turn")]])
+    harness.model._turns[0] = [
+        _turn(
+            "tool_use",
+            ToolCall(id="t1", name="get_fit_report", input={"job_id": str(harness.job.id)}),
+            ToolCall(id="t2", name="search_documents", input={"query": "python"}),
+        )
+    ]
+
+    events = harness.ask()
+
+    (found,) = [event for event in events if isinstance(event, SourcesFound)]
+    assert [source.ref for source in found.sources] == ["S1", "S2"]
+    assert len({(source.section, source.text) for source in found.sources}) == 2
+
+
+def test_fit_report_tool_reports_unknown_jobs_to_the_model() -> None:
+    harness = Harness([[], [_turn("end_turn")]])
+    harness.model._turns[0] = [
+        _turn(
+            "tool_use",
+            ToolCall(id="t1", name="get_fit_report", input={"job_id": str(uuid4())}),
+            ToolCall(id="t2", name="get_fit_report", input={"job_id": str(harness.resume.id)}),
+            ToolCall(id="t3", name="get_fit_report", input={}),
+        )
+    ]
+
+    events = harness.ask()
+
+    assert [result["is_error"] for result in harness.tool_results(1)] == [True, True, True]
+    assert isinstance(events[-1], Done)

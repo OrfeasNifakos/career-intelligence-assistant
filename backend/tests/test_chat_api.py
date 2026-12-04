@@ -3,17 +3,21 @@ import json
 from fastapi.testclient import TestClient
 
 from app.api.deps import get_chat_service
+from app.domain.models import FitJudgement
 from app.domain.ports import TurnResult
 from app.main import create_app
 from app.services.chat import ChatService
+from app.services.fit import FitService
 from app.services.retrieval import RetrievalService
-from tests.fakes import FakeEmbedder, InMemoryRepository, ScriptedChatModel
+from tests.fakes import FakeEmbedder, InMemoryRepository, ScriptedChatModel, ScriptedFitJudge
 
 
 def _client(turns: list[list[str | TurnResult]]) -> tuple[TestClient, ScriptedChatModel]:
     repository = InMemoryRepository()
     model = ScriptedChatModel(turns)
-    service = ChatService(model, repository, RetrievalService(FakeEmbedder(), repository))
+    retrieval = RetrievalService(FakeEmbedder(), repository)
+    fit = FitService(ScriptedFitJudge(FitJudgement(summary="", items=[])), repository, retrieval)
+    service = ChatService(model, repository, retrieval, fit)
     app = create_app()
     app.dependency_overrides[get_chat_service] = lambda: service
     return TestClient(app), model
