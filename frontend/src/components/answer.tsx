@@ -39,7 +39,7 @@ export function Answer({ id, content, sources }: Props) {
               const ref = href.slice(CITATION_HREF.length);
               const source = byRef.get(ref);
               // A reference the model made up has no source: show it as plain text.
-              if (!source) return <span className="text-zinc-400">[{ref}]</span>;
+              if (!source) return <span className="text-muted">[{ref}]</span>;
               return (
                 <a
                   href={`#${id}-${ref}`}
@@ -57,19 +57,19 @@ export function Answer({ id, content, sources }: Props) {
       </div>
 
       {cited.length > 0 && (
-        <details className="rounded-lg border border-black/10 text-sm dark:border-white/15">
-          <summary className="cursor-pointer px-3 py-2 text-zinc-600 dark:text-zinc-400">
+        <details className="rounded-xl border border-line text-sm">
+          <summary className="cursor-pointer px-3 py-2 text-muted transition hover:text-foreground">
             {cited.length} {cited.length === 1 ? "source" : "sources"}
           </summary>
-          <ul className="flex flex-col divide-y divide-black/10 dark:divide-white/15">
+          <ul className="flex flex-col divide-y divide-line border-t border-line">
             {cited.map((source) => (
-              <li key={source.ref} id={`${id}-${source.ref}`} className="px-3 py-2 target:bg-emerald-50 dark:target:bg-emerald-950">
+              <li key={source.ref} id={`${id}-${source.ref}`} className="px-3 py-2 transition-colors target:bg-accent-soft">
                 <p className="font-medium">
                   <span className="citation mr-2">{source.ref}</span>
                   {source.kind === "resume" ? "Resume" : "Job"}: {source.document_title}
-                  <span className="text-zinc-500"> · {source.section}</span>
+                  <span className="text-muted"> · {source.section}</span>
                 </p>
-                <p className="mt-1 whitespace-pre-wrap text-zinc-600 dark:text-zinc-400">{source.text}</p>
+                <p className="mt-1 whitespace-pre-wrap text-muted">{source.text}</p>
               </li>
             ))}
           </ul>

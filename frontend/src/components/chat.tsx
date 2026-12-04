@@ -3,14 +3,17 @@
 import { useEffect, useRef, useState } from "react";
 
 import { Answer } from "@/components/answer";
+import { FileIcon, SearchIcon, SendIcon, SparkIcon } from "@/components/icons";
 import { streamChat, type ChatTurn, type Source } from "@/lib/api";
+
+type Step = { tool: string; detail: string };
 
 type Message = {
   id: string;
   role: "user" | "assistant";
   content: string;
   sources: Source[];
-  activity: string[];
+  activity: Step[];
   error: string | null;
 };
 
@@ -21,9 +24,10 @@ const SUGGESTIONS = [
   "What interview questions should I prepare for Job #1?",
 ];
 
-const TOOL_LABELS: Record<string, string> = {
-  search_documents: "Searching",
-  get_document_profile: "Reading",
+const TOOLS: Record<string, { label: string; icon: React.ReactNode }> = {
+  search_documents: { label: "Searched", icon: <SearchIcon /> },
+  get_document_profile: { label: "Read", icon: <FileIcon /> },
+  get_fit_report: { label: "Checked fit", icon: <SparkIcon /> },
 };
 
 function newMessage(role: Message["role"], content = ""): Message {
@@ -65,8 +69,8 @@ export function Chat({ ready }: { ready: boolean }) {
         if (event.type === "text") {
           update((message) => ({ ...message, content: message.content + event.text }));
         } else if (event.type === "tool") {
-          const label = `${TOOL_LABELS[event.name] ?? event.name}: ${event.detail}`;
-          update((message) => ({ ...message, activity: [...message.activity, label] }));
+          const step = { tool: event.name, detail: event.detail };
+          update((message) => ({ ...message, activity: [...message.activity, step] }));
         } else if (event.type === "sources") {
           update((message) => ({ ...message, sources: [...message.sources, ...event.sources] }));
         } else if (event.type === "error") {
@@ -85,22 +89,29 @@ export function Chat({ ready }: { ready: boolean }) {
 
   return (
     <section className="flex min-h-0 flex-1 flex-col">
-      <div className="flex-1 overflow-y-auto px-1" aria-live="polite">
+      <div className="scroll-area flex-1 overflow-y-auto pr-1" aria-live="polite">
         {messages.length === 0 ? (
-          <div className="flex h-full flex-col justify-center gap-4 py-10">
-            <p className="text-lg text-zinc-600 dark:text-zinc-400">
-              {ready
-                ? "Ask how your resume fits a job. Answers cite the passages they rely on."
-                : "Add a resume and at least one job posting to get started."}
-            </p>
-            <div className="flex flex-wrap gap-2">
-              {SUGGESTIONS.map((suggestion) => (
+          <div className="flex h-full flex-col items-center justify-center gap-5 py-10 text-center">
+            <span className="grid h-14 w-14 animate-pop place-items-center rounded-2xl bg-accent-soft text-3xl text-accent-strong">
+              <SparkIcon />
+            </span>
+            <div>
+              <h2 className="text-xl font-semibold tracking-tight">Ask about your fit</h2>
+              <p className="mt-1 text-muted">
+                {ready
+                  ? "Answers cite the passages they rely on."
+                  : "Add a resume and at least one job posting to get started."}
+              </p>
+            </div>
+            <div className="grid w-full max-w-2xl gap-2 sm:grid-cols-2">
+              {SUGGESTIONS.map((suggestion, index) => (
                 <button
                   key={suggestion}
                   type="button"
                   disabled={!ready}
                   onClick={() => ask(suggestion)}
-                  className="rounded-full border border-black/10 px-3 py-1.5 text-sm hover:bg-black/5 disabled:opacity-50 dark:border-white/15 dark:hover:bg-white/10"
+                  className="animate-fade-up rounded-xl border border-line px-4 py-3 text-left text-sm transition hover:-translate-y-0.5 hover:border-accent/50 hover:shadow-sm active:translate-y-0 disabled:pointer-events-none disabled:opacity-50"
+                  style={{ animationDelay: `${100 + index * 70}ms` }}
                 >
                   {suggestion}
                 </button>
@@ -108,11 +119,14 @@ export function Chat({ ready }: { ready: boolean }) {
             </div>
           </div>
         ) : (
-          <ol className="flex flex-col gap-6 py-6">
+          <ol className="flex flex-col gap-6 py-4">
             {messages.map((message) => (
-              <li key={message.id} className={message.role === "user" ? "flex justify-end" : ""}>
+              <li
+                key={message.id}
+                className={`animate-fade-up ${message.role === "user" ? "flex justify-end" : ""}`}
+              >
                 {message.role === "user" ? (
-                  <p className="max-w-[80%] whitespace-pre-wrap rounded-2xl bg-emerald-600 px-4 py-2 text-white">
+                  <p className="max-w-[80%] whitespace-pre-wrap rounded-2xl rounded-br-md bg-accent px-4 py-2.5 text-white shadow-sm">
                     {message.content}
                   </p>
                 ) : (
@@ -130,7 +144,7 @@ export function Chat({ ready }: { ready: boolean }) {
           event.preventDefault();
           void ask(input);
         }}
-        className="flex gap-2 border-t border-black/10 pt-4 dark:border-white/15"
+        className="mt-3 flex items-center gap-2 rounded-2xl border border-line bg-surface-muted/60 p-1.5 transition focus-within:border-accent focus-within:bg-surface focus-within:shadow-sm"
       >
         <input
           value={input}
@@ -139,14 +153,15 @@ export function Chat({ ready }: { ready: boolean }) {
           disabled={!ready}
           placeholder={ready ? "Ask about fit, gaps or interview preparation" : "Add documents first"}
           aria-label="Your question"
-          className="flex-1 rounded-xl border border-black/10 bg-transparent px-4 py-2.5 outline-none focus:border-emerald-600 disabled:opacity-50 dark:border-white/15"
+          className="min-w-0 flex-1 bg-transparent px-3 py-2 outline-none placeholder:text-muted disabled:opacity-50"
         />
         <button
           type="submit"
           disabled={!ready || streaming || !input.trim()}
-          className="rounded-xl bg-emerald-600 px-5 py-2.5 font-medium text-white hover:bg-emerald-700 disabled:opacity-50"
+          aria-label="Send question"
+          className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-accent text-lg text-white transition hover:bg-accent-strong active:scale-95 disabled:opacity-40"
         >
-          {streaming ? "Answering…" : "Ask"}
+          <SendIcon />
         </button>
       </form>
     </section>
@@ -155,23 +170,57 @@ export function Chat({ ready }: { ready: boolean }) {
 
 function AssistantMessage({ message, pending }: { message: Message; pending: boolean }) {
   return (
-    <div className="flex flex-col gap-2">
-      {message.activity.length > 0 && (
-        <ul className="flex flex-col gap-0.5 text-xs text-zinc-500">
-          {message.activity.map((step, index) => (
-            <li key={index} className="truncate">
-              {step}
-            </li>
-          ))}
-        </ul>
-      )}
-      {message.content && <Answer id={message.id} content={message.content} sources={message.sources} />}
-      {pending && !message.content && <p className="animate-pulse text-sm text-zinc-500">Thinking…</p>}
-      {message.error && (
-        <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700 dark:bg-red-950 dark:text-red-300">
-          {message.error}
-        </p>
-      )}
+    <div className="flex gap-3">
+      <span className="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-accent-soft text-base text-accent-strong">
+        <SparkIcon />
+      </span>
+      <div className="flex min-w-0 flex-1 flex-col gap-2.5">
+        {message.activity.length > 0 && (
+          <ul className="flex flex-wrap gap-1.5">
+            {message.activity.map((step, index) => {
+              const tool = TOOLS[step.tool] ?? { label: step.tool, icon: <SearchIcon /> };
+              return (
+                <li
+                  key={index}
+                  className="inline-flex max-w-full animate-pop items-center gap-1.5 rounded-full border border-line bg-surface-muted/60 px-2.5 py-1 text-xs text-muted"
+                >
+                  {tool.icon}
+                  <span className="truncate">
+                    {tool.label}: {step.detail}
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+        {message.content && (
+          <div>
+            <Answer id={message.id} content={message.content} sources={message.sources} />
+            {pending && (
+              <span className="ml-0.5 inline-block h-4 w-0.5 animate-caret bg-accent align-middle" aria-hidden />
+            )}
+          </div>
+        )}
+        {pending && !message.content && (
+          <span role="status" aria-label="Thinking" className="flex h-8 items-center gap-1">
+            {[0, 1, 2].map((dot) => (
+              <span
+                key={dot}
+                className="h-2 w-2 animate-dot rounded-full bg-accent"
+                style={{ animationDelay: `${dot * 150}ms` }}
+              />
+            ))}
+          </span>
+        )}
+        {message.error && (
+          <p
+            role="alert"
+            className="animate-pop rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700 dark:bg-red-950 dark:text-red-300"
+          >
+            {message.error}
+          </p>
+        )}
+      </div>
     </div>
   );
 }

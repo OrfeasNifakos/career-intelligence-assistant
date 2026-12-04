@@ -2,6 +2,13 @@
 
 import { useRef, useState } from "react";
 
+import {
+  BriefcaseIcon,
+  ClipboardIcon,
+  CloseIcon,
+  FileIcon,
+  UploadIcon,
+} from "@/components/icons";
 import { deleteDocument, uploadDocument, type DocumentKind, type DocumentSummary } from "@/lib/api";
 
 const ACCEPT = ".pdf,.docx,.txt,.md";
@@ -41,69 +48,108 @@ export function DocumentsPanel({ documents, loadError, onChanged }: Props) {
   }
 
   return (
-    <aside className="flex flex-col gap-6">
+    <aside className="flex flex-col gap-7">
       {(error ?? loadError) && (
-        <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700 dark:bg-red-950 dark:text-red-300">
+        <p
+          role="alert"
+          className="animate-pop rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700 dark:bg-red-950 dark:text-red-300"
+        >
           {error ?? loadError}
         </p>
       )}
 
-      <Section title="Resume" hint="One resume is compared against every job.">
-        <DocumentList documents={resumes} onDelete={(id) => run("resume", () => deleteDocument(id))} />
-        <UploadButton
-          label={resumes.length ? "Add another resume" : "Upload resume"}
-          busy={busy === "resume"}
-          onFile={(file) => run("resume", () => uploadDocument("resume", { file }))}
+      <Section icon={<FileIcon />} title="Resume" hint="Compared against every job.">
+        <DocumentList
+          documents={resumes}
+          icon={<FileIcon />}
+          onDelete={(id) => run("resume", () => deleteDocument(id))}
         />
+        {busy === "resume" ? (
+          <Working label="Reading and indexing your resume…" />
+        ) : (
+          <UploadButton
+            label={resumes.length ? "Upload a newer resume" : "Upload resume"}
+            onFile={(file) => run("resume", () => uploadDocument("resume", { file }))}
+          />
+        )}
       </Section>
 
-      <Section title="Job postings" hint="Numbered in the order you add them.">
-        <DocumentList documents={jobs} numbered onDelete={(id) => run("job", () => deleteDocument(id))} />
-        <div className="flex flex-wrap gap-2">
-          <UploadButton
-            label="Upload posting"
-            busy={busy === "job"}
-            onFile={(file) => run("job", () => uploadDocument("job", { file }))}
-          />
-          <button
-            type="button"
-            onClick={() => setPasting((open) => !open)}
-            className="rounded-lg border border-black/10 px-3 py-1.5 text-sm hover:bg-black/5 dark:border-white/15 dark:hover:bg-white/10"
-          >
-            {pasting ? "Cancel" : "Paste text"}
-          </button>
-        </div>
-        {pasting && (
-          <div className="flex flex-col gap-2">
+      <Section icon={<BriefcaseIcon />} title="Job postings" hint="Numbered in the order you add them.">
+        <DocumentList
+          documents={jobs}
+          icon={<BriefcaseIcon />}
+          numbered
+          onDelete={(id) => run("job", () => deleteDocument(id))}
+        />
+        {busy === "job" ? (
+          <Working label="Extracting the requirements…" />
+        ) : (
+          <div className="grid grid-cols-2 gap-2">
+            <UploadButton
+              label="Upload file"
+              compact
+              onFile={(file) => run("job", () => uploadDocument("job", { file }))}
+            />
+            <button
+              type="button"
+              onClick={() => setPasting((open) => !open)}
+              className="flex items-center justify-center gap-2 rounded-xl border border-line px-3 py-2.5 text-sm font-medium transition hover:bg-surface-muted active:scale-[0.98]"
+            >
+              <ClipboardIcon className="text-base text-muted" />
+              {pasting ? "Cancel" : "Paste text"}
+            </button>
+          </div>
+        )}
+        {pasting && busy !== "job" && (
+          <div className="flex animate-fade-up flex-col gap-2">
             <textarea
               value={pasted}
               onChange={(event) => setPasted(event.target.value)}
               rows={6}
               placeholder="Paste the job description here"
               aria-label="Job description text"
-              className="w-full rounded-lg border border-black/10 bg-transparent p-2 text-sm dark:border-white/15"
+              className="scroll-area w-full rounded-xl border border-line bg-transparent p-3 text-sm outline-none transition focus:border-accent"
             />
             <button
               type="button"
-              disabled={pasted.trim().length < 50 || busy === "job"}
+              disabled={pasted.trim().length < 50}
               onClick={addPastedJob}
-              className="self-start rounded-lg bg-emerald-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-emerald-700 disabled:opacity-50"
+              className="self-start rounded-xl bg-accent px-4 py-2 text-sm font-medium text-white transition hover:bg-accent-strong active:scale-[0.98] disabled:opacity-40"
             >
-              {busy === "job" ? "Analysing…" : "Add posting"}
+              Add posting
             </button>
           </div>
         )}
       </Section>
+
+      <p className="text-xs leading-relaxed text-muted">
+        PDF, DOCX, TXT or Markdown, up to 5 MB. Documents are sent to Claude for analysis.
+      </p>
     </aside>
   );
 }
 
-function Section({ title, hint, children }: { title: string; hint: string; children: React.ReactNode }) {
+function Section({
+  icon,
+  title,
+  hint,
+  children,
+}: {
+  icon: React.ReactNode;
+  title: string;
+  hint: string;
+  children: React.ReactNode;
+}) {
   return (
     <section className="flex flex-col gap-3">
-      <div>
-        <h2 className="text-sm font-semibold uppercase tracking-wide text-zinc-500">{title}</h2>
-        <p className="text-xs text-zinc-500">{hint}</p>
+      <div className="flex items-center gap-2.5">
+        <span className="grid h-8 w-8 place-items-center rounded-lg bg-accent-soft text-base text-accent-strong">
+          {icon}
+        </span>
+        <div>
+          <h2 className="text-sm font-semibold leading-tight">{title}</h2>
+          <p className="text-xs text-muted">{hint}</p>
+        </div>
       </div>
       {children}
     </section>
@@ -112,35 +158,41 @@ function Section({ title, hint, children }: { title: string; hint: string; child
 
 function DocumentList({
   documents,
+  icon,
   numbered = false,
   onDelete,
 }: {
   documents: DocumentSummary[];
+  icon: React.ReactNode;
   numbered?: boolean;
   onDelete: (id: string) => void;
 }) {
-  if (documents.length === 0) return <p className="text-sm text-zinc-500">Nothing added yet.</p>;
+  if (documents.length === 0) return null;
   return (
     <ul className="flex flex-col gap-2">
       {documents.map((document, index) => (
         <li
           key={document.id}
-          className="flex items-start justify-between gap-2 rounded-lg border border-black/10 px-3 py-2 dark:border-white/15"
+          className="group flex animate-fade-up items-center gap-3 rounded-xl border border-line bg-surface-muted/60 px-3 py-2.5 transition hover:border-accent/40"
         >
-          <div className="min-w-0">
+          <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-surface text-sm font-semibold text-accent-strong shadow-sm">
+            {numbered ? index + 1 : icon}
+          </span>
+          <div className="min-w-0 flex-1">
             <p className="truncate text-sm font-medium" title={document.title}>
-              {numbered && <span className="text-emerald-600">#{index + 1} </span>}
               {document.title}
             </p>
-            <p className="text-xs text-zinc-500">{document.chunk_count} {document.chunk_count === 1 ? "passage" : "passages"} indexed</p>
+            <p className="text-xs text-muted">
+              {document.chunk_count} {document.chunk_count === 1 ? "passage" : "passages"} indexed
+            </p>
           </div>
           <button
             type="button"
             onClick={() => onDelete(document.id)}
             aria-label={`Remove ${document.title}`}
-            className="shrink-0 rounded px-1.5 text-zinc-400 hover:bg-black/5 hover:text-red-600 dark:hover:bg-white/10"
+            className="grid h-7 w-7 shrink-0 place-items-center rounded-lg text-muted opacity-0 transition hover:bg-red-50 hover:text-red-600 focus-visible:opacity-100 group-hover:opacity-100 dark:hover:bg-red-950"
           >
-            ×
+            <CloseIcon />
           </button>
         </li>
       ))}
@@ -148,7 +200,15 @@ function DocumentList({
   );
 }
 
-function UploadButton({ label, busy, onFile }: { label: string; busy: boolean; onFile: (file: File) => void }) {
+function UploadButton({
+  label,
+  compact = false,
+  onFile,
+}: {
+  label: string;
+  compact?: boolean;
+  onFile: (file: File) => void;
+}) {
   const input = useRef<HTMLInputElement>(null);
   return (
     <>
@@ -165,12 +225,23 @@ function UploadButton({ label, busy, onFile }: { label: string; busy: boolean; o
       />
       <button
         type="button"
-        disabled={busy}
         onClick={() => input.current?.click()}
-        className="self-start rounded-lg bg-emerald-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-emerald-700 disabled:opacity-50"
+        className={`flex items-center justify-center gap-2 rounded-xl border border-dashed border-accent/50 bg-accent-soft/50 text-sm font-medium text-accent-strong transition hover:border-accent hover:bg-accent-soft active:scale-[0.98] ${
+          compact ? "px-3 py-2.5" : "px-4 py-4"
+        }`}
       >
-        {busy ? "Analysing…" : label}
+        <UploadIcon className="text-base" />
+        {label}
       </button>
     </>
+  );
+}
+
+function Working({ label }: { label: string }) {
+  return (
+    <div role="status" className="flex animate-fade-in flex-col gap-2 rounded-xl border border-line p-3">
+      <p className="text-sm text-muted">{label}</p>
+      <div className="skeleton h-1.5 w-full" />
+    </div>
   );
 }

@@ -16,6 +16,8 @@ const VIEWS = [
 
 type View = (typeof VIEWS)[number]["id"];
 
+const CARD = "rounded-2xl border border-line bg-surface shadow-sm";
+
 export function Workspace() {
   const [documents, setDocuments] = useState<DocumentSummary[]>([]);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -43,12 +45,28 @@ export function Workspace() {
   const jobs = documents.filter((document) => document.kind === "job");
   // The API compares against the most recently uploaded resume; mirror that here.
   const resume = documents.filter((document) => document.kind === "resume").at(-1);
+  const activeIndex = VIEWS.findIndex((item) => item.id === view);
 
   return (
-    <div className="grid min-h-0 flex-1 gap-8 md:grid-cols-[18rem_1fr]">
-      <DocumentsPanel documents={documents} loadError={loadError} onChanged={refresh} />
-      <div className="flex min-h-0 flex-col gap-4">
-        <div role="tablist" className="flex gap-1 self-start rounded-xl bg-black/5 p-1 dark:bg-white/10">
+    <div className="grid min-h-0 flex-1 gap-5 md:grid-cols-[20rem_1fr]">
+      <div className={`${CARD} scroll-area animate-fade-up overflow-y-auto p-5`}>
+        <DocumentsPanel documents={documents} loadError={loadError} onChanged={refresh} />
+      </div>
+
+      <div
+        className={`${CARD} flex min-h-0 animate-fade-up flex-col gap-4 p-5`}
+        style={{ animationDelay: "80ms" }}
+      >
+        <div
+          role="tablist"
+          className="relative grid w-fit grid-cols-2 self-start rounded-xl bg-surface-muted p-1"
+        >
+          {/* The highlight slides between tabs instead of jumping. */}
+          <span
+            aria-hidden
+            className="absolute inset-y-1 left-1 w-[calc(50%-0.25rem)] rounded-lg bg-surface shadow-sm transition-transform duration-300 ease-out"
+            style={{ transform: `translateX(${activeIndex * 100}%)` }}
+          />
           {VIEWS.map((item) => (
             <button
               key={item.id}
@@ -56,19 +74,20 @@ export function Workspace() {
               type="button"
               aria-selected={view === item.id}
               onClick={() => setView(item.id)}
-              className={`rounded-lg px-4 py-1.5 text-sm font-medium ${
-                view === item.id ? "bg-background shadow-sm" : "text-zinc-500 hover:text-foreground"
+              className={`relative z-10 rounded-lg px-5 py-1.5 text-sm font-medium transition-colors ${
+                view === item.id ? "text-foreground" : "text-muted hover:text-foreground"
               }`}
             >
               {item.label}
             </button>
           ))}
         </div>
+
         {/* Both stay mounted so switching tabs keeps the conversation and the reports. */}
-        <div className={view === "fit" ? "flex min-h-0 flex-1 flex-col" : "hidden"}>
+        <div className={view === "fit" ? "flex min-h-0 flex-1 animate-fade-in flex-col" : "hidden"}>
           <FitMatrix jobs={jobs} resume={resume} />
         </div>
-        <div className={view === "chat" ? "flex min-h-0 flex-1 flex-col" : "hidden"}>
+        <div className={view === "chat" ? "flex min-h-0 flex-1 animate-fade-in flex-col" : "hidden"}>
           <Chat ready={Boolean(resume) && jobs.length > 0} />
         </div>
       </div>
