@@ -1,0 +1,23 @@
+{
+  "id": "newpage-fde__priya",
+  "tags": ["newpage-fde", "reworded-gaps"],
+  "job_file": "jobs/newpage-fde.json",
+  "resume_file": "resumes/priya-reworded-gaps.md",
+  "label_provenance": "Drafted by Claude while writing the resume; pending human verification.",
+  "expected": [
+    {"status": "missing", "difficulty": "absent", "note": "No language-model or agentic application work; the forecasting model is classical ML."},
+    {"status": "partial", "difficulty": "reworded", "evidence": "five years of professional experience", "note": "Five years against a seven-year threshold: related but short."},
+    {"status": "missing", "difficulty": "absent", "note": "No agents or tool-calling models."},
+    {"status": "missing", "difficulty": "absent", "note": "No AI-assisted development tools mentioned."},
+    {"status": "met", "difficulty": "plain", "evidence": "written in Python, with typed interfaces and a full test suite", "note": "Five years of Python as the only language, with typing and tests."},
+    {"status": "missing", "difficulty": "absent", "note": "No web applications or API frameworks; one model endpoint is not a Next.js or FastAPI-style build. Arguably partial: please confirm."},
+    {"status": "missing", "difficulty": "absent", "note": "A data warehouse is not a vector database; no retrieval work."},
+    {"status": "missing", "difficulty": "absent", "note": "Drift monitoring of a forecasting model is not an LLM eval harness."},
+    {"status": "partial", "difficulty": "reworded", "evidence": "virtual machines in Microsoft's cloud", "note": "Azure is shown, but on virtual machines with manual releases: no containers, Kubernetes or CI/CD."},
+    {"status": "met", "difficulty": "plain", "evidence": "BEng Software Engineering", "note": "A related technical discipline."},
+    {"status": "missing", "difficulty": "absent", "note": "No writing or talks."},
+    {"status": "met", "difficulty": "reworded", "evidence": "Packaged the demand-forecasting model behind an HTTP endpoint", "note": "Model serving with versioned artefacts and drift-triggered rollback is MLOps, with no tool named."},
+    {"status": "met", "difficulty": "reworded", "evidence": "Nightly jobs arranged as dependency graphs", "note": "Orchestrated batch jobs plus an always-on event consumer: batch and streaming ingestion, with no tool named."},
+    {"status": "met", "difficulty": "reworded", "evidence": "hospital laboratory testing", "note": "Five years at a hospital diagnostics company."}
+  ]
+}

@@ -25,7 +25,7 @@ MIN_DOCUMENT_CHARS = 50
 MAX_TITLE_CHARS = 300
 
 
-def _normalise(text: str) -> str:
+def normalise_text(text: str) -> str:
     """Drop NUL bytes (Postgres rejects them) and trailing whitespace on each line."""
     lines = (line.rstrip() for line in text.replace("\x00", "").splitlines())
     return "\n".join(lines).strip()
@@ -73,7 +73,7 @@ class IngestionService:
         self, kind: DocumentKind, raw_text: str, filename: str | None, title: str | None
     ) -> Document:
         started = time.perf_counter()
-        text = _normalise(raw_text)
+        text = normalise_text(raw_text)
         if len(text) < MIN_DOCUMENT_CHARS:
             raise EmptyDocument(
                 "No readable text was found. Scanned or image-only files are not supported."
@@ -89,13 +89,37 @@ class IngestionService:
             else self._extractor.extract_job(text)
         )
 
+        document = self.store(kind, text, profile, filename=filename, title=title)
+
+        # Metadata only: document contents are personal data and are never logged.
+        log.info(
+            "document_ingested",
+            document_id=str(document.id),
+            kind=kind.value,
+            characters=len(text),
+            duration_ms=round((time.perf_counter() - started) * 1000, 1),
+        )
+        return document
+
+    def store(
+        self,
+        kind: DocumentKind,
+        text: str,
+        profile: Profile,
+        filename: str | None = None,
+        title: str | None = None,
+    ) -> Document:
+        """Chunk, embed and persist text whose profile is already known.
+
+        `_ingest` calls this after extraction; the eval harness calls it directly to
+        index a resume through the real chunking and embedding path without an LLM call.
+        """
         chunks = chunk_text(text)
         vectors = self._embedder.embed([_embedding_input(chunk) for chunk in chunks])
         embedded = [
             EmbeddedChunk(**chunk.model_dump(), embedding=vector)
             for chunk, vector in zip(chunks, vectors, strict=True)
         ]
-
         document = Document(
             id=uuid4(),
             kind=kind,
@@ -106,14 +130,4 @@ class IngestionService:
             created_at=datetime.now(UTC),
         )
         self._repository.add(document, embedded)
-
-        # Metadata only: document contents are personal data and are never logged.
-        log.info(
-            "document_ingested",
-            document_id=str(document.id),
-            kind=kind.value,
-            characters=len(text),
-            chunks=len(embedded),
-            duration_ms=round((time.perf_counter() - started) * 1000, 1),
-        )
         return document

@@ -1,0 +1,22 @@
+{
+  "id": "newpage-fde",
+  "title": "Forward Deployed Engineer at Newpage Solutions",
+  "posting_source": "postings/newpage-fde.pdf",
+  "note": "Requirements are taken from the posting's 'What You Bring' and 'Bonus Skills' sections, one requirement per item, in the posting's own wording where possible. They are fixed here so the eval measures fit judging, not requirement extraction.",
+  "requirements": [
+    {"text": "3+ years of relevant experience building production applications using AI / agentic development approaches", "category": "experience", "priority": "must_have"},
+    {"text": "7+ years overall in the IT industry", "category": "experience", "priority": "must_have"},
+    {"text": "Hands-on experience with agents, not just prompted models: has wired tools to a model and let it run multi-step (LangGraph, AutoGen, Claude Agent SDK, OpenAI Assistants, or own orchestration)", "category": "experience", "priority": "must_have"},
+    {"text": "Active, structured use of AI-assisted development tools (Claude Code, Cursor, GitHub Copilot)", "category": "skill", "priority": "must_have"},
+    {"text": "Strong Python or TypeScript", "category": "skill", "priority": "must_have"},
+    {"text": "Has built Next.js applications, FastAPI services, or similar", "category": "experience", "priority": "must_have"},
+    {"text": "End-to-end implementation experience with vector databases and retrieval pipelines", "category": "experience", "priority": "must_have"},
+    {"text": "Experience building eval harnesses for LLM applications", "category": "experience", "priority": "must_have"},
+    {"text": "Cloud-native deployment experience on AWS, Azure, Cloudflare or Vercel, with Docker, Kubernetes and GitHub Actions", "category": "experience", "priority": "must_have"},
+    {"text": "Bachelor's or Master's in Computer Science, Machine Learning, or a related technical discipline", "category": "education", "priority": "must_have"},
+    {"text": "Public writing, talks, or threads about building with AI", "category": "other", "priority": "nice_to_have"},
+    {"text": "MLOps and model serving experience (BentoML, MLflow, Vertex AI, SageMaker)", "category": "experience", "priority": "nice_to_have"},
+    {"text": "Streaming and batch ingestion pipelines (Spark, Airflow, Beam, Glue)", "category": "experience", "priority": "nice_to_have"},
+    {"text": "Healthcare or life sciences domain exposure", "category": "experience", "priority": "nice_to_have"}
+  ]
+}

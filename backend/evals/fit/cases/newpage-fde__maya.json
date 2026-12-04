@@ -1,0 +1,23 @@
+{
+  "id": "newpage-fde__maya",
+  "tags": ["newpage-fde", "plain-strong"],
+  "job_file": "jobs/newpage-fde.json",
+  "resume_file": "resumes/maya-plain-strong.md",
+  "label_provenance": "Drafted by Claude while writing the resume; pending human verification.",
+  "expected": [
+    {"status": "met", "difficulty": "plain", "evidence": "Built production agentic applications with LangGraph", "note": "Production agentic work from 2022 to present is more than three years."},
+    {"status": "met", "difficulty": "plain", "evidence": "nine years in the software industry", "note": "Stated directly; roles run from 2016."},
+    {"status": "met", "difficulty": "plain", "evidence": "agents call internal tools and run multi-step workflows", "note": "Names LangGraph, tools and multi-step runs."},
+    {"status": "met", "difficulty": "plain", "evidence": "structured use of Claude Code and Cursor", "note": "Stated directly with sub-agents and skills."},
+    {"status": "met", "difficulty": "plain", "evidence": "Developed services in Python and TypeScript", "note": "Both languages across two roles."},
+    {"status": "met", "difficulty": "plain", "evidence": "Built Next.js front ends and FastAPI back ends", "note": "Both frameworks named."},
+    {"status": "met", "difficulty": "plain", "evidence": "Implemented RAG pipelines end to end on pgvector", "note": "Vector database and retrieval pipeline, end to end."},
+    {"status": "met", "difficulty": "plain", "evidence": "Wrote the eval harness", "note": "Stated directly."},
+    {"status": "met", "difficulty": "plain", "evidence": "AWS using Docker, Kubernetes and GitHub Actions", "note": "All four elements named."},
+    {"status": "met", "difficulty": "plain", "evidence": "BSc Computer Science", "note": "Exact discipline."},
+    {"status": "missing", "difficulty": "absent", "note": "No writing or talks anywhere in the resume."},
+    {"status": "missing", "difficulty": "absent", "note": "No model serving or MLOps tooling mentioned."},
+    {"status": "missing", "difficulty": "absent", "note": "No streaming or batch data pipelines mentioned."},
+    {"status": "met", "difficulty": "plain", "evidence": "clinical-trial document search for pharmaceutical clients", "note": "Life sciences client work at a health technology company."}
+  ]
+}

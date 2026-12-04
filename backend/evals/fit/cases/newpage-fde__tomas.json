@@ -1,0 +1,23 @@
+{
+  "id": "newpage-fde__tomas",
+  "tags": ["newpage-fde", "reworded-strong"],
+  "job_file": "jobs/newpage-fde.json",
+  "resume_file": "resumes/tomas-reworded-strong.md",
+  "label_provenance": "Drafted by Claude while writing the resume; pending human verification.",
+  "expected": [
+    {"status": "met", "difficulty": "reworded", "evidence": "Designed the claims assistant that is live for all adjusters", "note": "A live LLM assistant built from January 2021 to present: more than three years, never called 'AI' or 'agentic'."},
+    {"status": "met", "difficulty": "reworded", "evidence": "Software engineer since 2014", "note": "More than seven years, given as a start year, not a count."},
+    {"status": "met", "difficulty": "reworded", "evidence": "decides for itself which internal service to query next", "note": "A model choosing tools over six to ten steps is an agent, though the word is never used."},
+    {"status": "met", "difficulty": "reworded", "evidence": "pair with a coding model in the terminal", "note": "Structured AI-assisted development (rulebook, reviewed commits, helper agents) with no tool named."},
+    {"status": "met", "difficulty": "reworded", "evidence": "typed superset of JavaScript and its data services in Python", "note": "TypeScript described, Python named, six years of use."},
+    {"status": "met", "difficulty": "reworded", "evidence": "React meta-framework with server-side rendering", "note": "Next.js-like and FastAPI-like work; the requirement says 'or similar'."},
+    {"status": "met", "difficulty": "reworded", "evidence": "Turned two million policy documents into embeddings", "note": "Embeddings store plus hybrid lookup, from loader to live service: a vector retrieval pipeline end to end."},
+    {"status": "met", "difficulty": "reworded", "evidence": "automated scorecard replays 400 labelled claims", "note": "A labelled regression set that gates prompt changes is an eval harness."},
+    {"status": "met", "difficulty": "reworded", "evidence": "containers on a managed Kubernetes cluster in Amazon's cloud", "note": "Containers, Kubernetes, AWS and merge-triggered CI/CD are all described; Docker and GitHub Actions are not named. Arguably partial: please confirm."},
+    {"status": "met", "difficulty": "reworded", "evidence": "Diploma in Electrical and Computer Engineering", "note": "A five-year degree in a related technical discipline."},
+    {"status": "met", "difficulty": "reworded", "evidence": "Speaker, PyData Lisbon 2024", "note": "A public talk about running a language model in production, under an 'Elsewhere' heading."},
+    {"status": "missing", "difficulty": "absent", "note": "No model serving or MLOps work described."},
+    {"status": "missing", "difficulty": "absent", "note": "No streaming or batch data pipelines described; the document loader is a one-off indexing job."},
+    {"status": "missing", "difficulty": "absent", "note": "Motor and property insurance only; no health or life sciences work."}
+  ]
+}

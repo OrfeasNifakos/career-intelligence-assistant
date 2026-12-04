@@ -1,5 +1,6 @@
 """Fit judging with Claude: one structured call for all requirements of a job."""
 
+from collections.abc import Callable
 from xml.sax.saxutils import escape, quoteattr
 
 import anthropic
@@ -7,7 +8,7 @@ import anthropic
 from app.domain.errors import AssessmentFailed
 from app.domain.models import FitJudgement
 from app.domain.ports import RequirementCandidates
-from app.infrastructure.llm_structured import parse_structured
+from app.infrastructure.llm_structured import LLMCall, parse_structured
 
 SYSTEM_PROMPT = """You assess how well a candidate's resume meets the requirements of a job.
 
@@ -53,10 +54,17 @@ def render_requirements(job_title: str, requirements: list[RequirementCandidates
 
 
 class ClaudeFitJudge:
-    def __init__(self, client: anthropic.Anthropic, model: str, effort: str = "medium") -> None:
+    def __init__(
+        self,
+        client: anthropic.Anthropic,
+        model: str,
+        effort: str = "medium",
+        on_call: Callable[[LLMCall], None] | None = None,
+    ) -> None:
         self._client = client
         self._model = model
         self._effort = effort
+        self._on_call = on_call
 
     def judge(self, job_title: str, requirements: list[RequirementCandidates]) -> FitJudgement:
         return parse_structured(
@@ -68,4 +76,5 @@ class ClaudeFitJudge:
             schema=FitJudgement,
             task="judge fit",
             error=AssessmentFailed,
+            on_call=self._on_call,
         )
