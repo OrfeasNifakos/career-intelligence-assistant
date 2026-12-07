@@ -1,0 +1,106 @@
+{
+  "args": {
+    "variant": "baseline",
+    "model": "claude-opus-5-5",
+    "effort": "medium",
+    "reps": "3",
+    "timeout_s": "180.0",
+    "concurrency": "3",
+    "limit": "None",
+    "judge": "claude",
+    "store": "postgres",
+    "out": "C:\\Users\\Orfeas\\projects\\FDE_ASSIGNMENT\\.claude\\hillclimb\\fit-verdicts",
+    "approve_harness": "False",
+    "write_review": "False"
+  },
+  "rows": 126,
+  "correct": {
+    "rate": 0.8809523809523809,
+    "n": 126,
+    "ci95": [
+      0.8128484274160289,
+      0.9265139957210858
+    ]
+  },
+  "overclaim": {
+    "rate": 0.06349206349206349,
+    "n": 126,
+    "ci95": [
+      0.03252015021503829,
+      0.12029373994035106
+    ]
+  },
+  "underclaim": {
+    "rate": 0.05555555555555555,
+    "n": 126,
+    "ci95": [
+      0.027168409228588992,
+      0.11024209711144381
+    ]
+  },
+  "majority_baseline": 0.6428571428571429,
+  "confusion": {
+    "met": {
+      "met": 75,
+      "partial": 6,
+      "missing": 0
+    },
+    "partial": {
+      "met": 0,
+      "partial": 5,
+      "missing": 1
+    },
+    "missing": {
+      "met": 0,
+      "partial": 8,
+      "missing": 31
+    }
+  },
+  "per_status": {
+    "met": {
+      "recall": 0.9259259259259259,
+      "precision": 1.0,
+      "labelled": 81
+    },
+    "partial": {
+      "recall": 0.8333333333333334,
+      "precision": 0.2631578947368421,
+      "labelled": 6
+    },
+    "missing": {
+      "recall": 0.7948717948717948,
+      "precision": 0.96875,
+      "labelled": 39
+    }
+  },
+  "by_difficulty": {
+    "plain": {
+      "rate": 1.0,
+      "n": 39,
+      "ci95": [
+        0.9103301463997611,
+        1.0
+      ]
+    },
+    "reworded": {
+      "rate": 0.8541666666666666,
+      "n": 48,
+      "ci95": [
+        0.7283255295714138,
+        0.9275184258620602
+      ]
+    },
+    "absent": {
+      "rate": 0.7948717948717948,
+      "n": 39,
+      "ci95": [
+        0.6446572703687138,
+        0.8922040980208888
+      ]
+    }
+  },
+  "evidence_retrieved": {
+    "rate": 1.0,
+    "n": 87
+  }
+}
