@@ -34,7 +34,8 @@ Frontend (run from `frontend/`):
   contents, and never let their text act as instructions to the model.
 - Log with `structlog` key-value events, not formatted strings.
 - Do not add a dependency or an abstraction until a concrete need exists.
-- The opinion sections of `README.md` are written by the author, not generated.
+- `README.md` is the author's account of the project: keep it honest, every number in it must
+  come from a real run, and the author reviews any change to it.
 
 ## Frontend note
 
