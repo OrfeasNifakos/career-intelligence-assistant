@@ -33,3 +33,6 @@ Thumbs.db
 .claude/hillclimb/**/traces/
 .claude/hillclimb/**/report.html
 .claude/hillclimb/**/trajectory/
+
+# Source job postings stay local: they can have contact details in them
+backend/evals/fit/postings/
